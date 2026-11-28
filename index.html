@@ -65,9 +65,9 @@ canvas.sparks{mix-blend-mode:screen}
 #s-enter .bg video.live{opacity:1}
 /* owner 2026-11-28: the journey through the fire is back. On Enter the scroll rolls up, the logo and button fade, and the
    camera flies into the hearth; the runes fade in out of the fire. */
-#s-enter .bg #diveVid{opacity:0;transition:opacity .3s linear}
+#s-enter .bg #diveVid{opacity:0;transition:opacity .9s ease-in-out}
 #s-enter .bg #diveVid.go{opacity:1}
-#s-enter.diving .enter-in{opacity:0;transition:opacity .4s ease;pointer-events:none}
+#s-enter.diving .enter-in{opacity:0;transition:opacity .6s ease;pointer-events:none}
 #s-enter.diving .heat,#s-enter.diving .beam,#s-enter.diving canvas.sparks,#s-enter.diving canvas.embers{transition:opacity 1.6s ease-in;opacity:0}
 #s-enter .heat{position:absolute;left:var(--hx,72%);top:var(--hy,62%);width:70vmax;height:70vmax;transform:translate(-50%,-50%);pointer-events:none;mix-blend-mode:screen;
   background:radial-gradient(closest-side,rgba(255,120,30,.32),rgba(255,80,10,.08) 55%,transparent);animation:flick 1.7s ease-in-out infinite alternate}
@@ -838,19 +838,22 @@ footer.pfoot{text-align:center;color:var(--ink-3);font-size:.8rem;padding:2rem 1
     clearTimeout(writeTimer); $$(".w", st).forEach(w => w.classList.remove("in"));
     enterEl.classList.add("leaving");
     unrollTok++; sWrap.classList.remove("decoin");
-    const rolled = animateUnroll(1, 0, 900, 200);             // the quill and seal lift off first
-    const art = Promise.race([runesArt(), new Promise(r => setTimeout(r, 1800))]);
     const canDive = !reduce && dv.getAttribute("src") && dv.readyState >= 2;
+    const rolled = animateUnroll(1, 0, canDive ? 700 : 900, canDive ? 120 : 200);   // the quill and seal lift off first
+    const art = Promise.race([runesArt(), new Promise(r => setTimeout(r, 1800))]);
     if (!canDive) {                                           // clip not ready (or reduced motion): straight to the runes
       await Promise.all([new Promise(r => setTimeout(r, 700)), art]);
       go("runes"); entering = false; return;
     }
-    await Promise.race([rolled, new Promise(r => setTimeout(r, 1300))]);
-    enterEl.classList.add("diving");
+    // No pause and no cut (Matt 2026-11-28): the camera starts drifting forward underneath while the scroll is still
+    // rolling up. The clip blends in over 0.9s, and the logo, scroll and button melt away over the moving shot.
     try { if (dv.currentTime > .001) dv.currentTime = 0; } catch {}
-    dv.classList.add("go"); dv.playbackRate = 1;
+    dv.playbackRate = 1;
+    await new Promise(r => setTimeout(r, 180));
+    dv.classList.add("go");
     requestAnimationFrame(() => { dv.play().catch(() => {}); });
-    setTimeout(() => fv.pause(), 400);                        // the idle loop is covered: stop decoding it
+    setTimeout(() => enterEl.classList.add("diving"), 420);
+    setTimeout(() => fv.pause(), 1100);                       // the idle loop is covered: stop decoding it
     await new Promise(done => {
       const t0 = performance.now(); let lastT = -1, lastMove = t0;
       const watch = () => {
