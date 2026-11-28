@@ -63,6 +63,12 @@ canvas.sparks{mix-blend-mode:screen}
 #s-enter .bg img,#s-enter .bg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--fpx,50%) 50%}
 #s-enter .bg video{opacity:0;transition:opacity 1.2s}
 #s-enter .bg video.live{opacity:1}
+/* owner 2026-11-28: the journey through the fire is back. On Enter the scroll rolls up, the logo and button fade, and the
+   camera flies into the hearth; the runes fade in out of the fire. */
+#s-enter .bg #diveVid{opacity:0;transition:opacity .3s linear}
+#s-enter .bg #diveVid.go{opacity:1}
+#s-enter.diving .enter-in{opacity:0;transition:opacity .4s ease;pointer-events:none}
+#s-enter.diving .heat,#s-enter.diving .beam,#s-enter.diving canvas.sparks,#s-enter.diving canvas.embers{transition:opacity 1.6s ease-in;opacity:0}
 #s-enter .heat{position:absolute;left:var(--hx,72%);top:var(--hy,62%);width:70vmax;height:70vmax;transform:translate(-50%,-50%);pointer-events:none;mix-blend-mode:screen;
   background:radial-gradient(closest-side,rgba(255,120,30,.32),rgba(255,80,10,.08) 55%,transparent);animation:flick 1.7s ease-in-out infinite alternate}
 @keyframes flick{0%{opacity:.5}30%{opacity:.85}55%{opacity:.62}80%{opacity:.95}100%{opacity:.7}}
@@ -124,7 +130,7 @@ canvas.sparks{mix-blend-mode:screen}
   font:400 4.2cqw/1.5 var(--quill);color:#3a2410;text-align:left;letter-spacing:.01em}
 .scroll-text p{margin:0}
 .scroll-text .quillgap{float:right;width:30%;height:100%;shape-outside:polygon(100% 60%,100% 100%,0 100%);-webkit-shape-outside:polygon(100% 60%,100% 100%,0 100%)}
-.scroll-text .w{opacity:0;transition:opacity .5s ease}
+.scroll-text .w{opacity:0;transition:opacity .7s ease}
 .scroll-text .w.in{opacity:1}
 .scroll-text .drop{float:left;font:700 3.1em/.85 var(--display);color:#6e1d0f;margin:.04em .08em 0 0}
 /* ============================================================ 3. FOLLOW THE RUNES (homepage) */
@@ -361,7 +367,7 @@ footer.pfoot{text-align:center;color:var(--ink-3);font-size:.8rem;padding:2rem 1
 
 <!-- ============================================================ 1. ENTER THE FORGE -->
 <section class="scene" id="s-enter" aria-label="Enter the Forge">
-  <div class="bg"><img id="forgeStill" alt="" fetchpriority="high"><video id="forgeVid" muted loop playsinline preload="auto" aria-hidden="true"></video></div>
+  <div class="bg"><img id="forgeStill" alt="" fetchpriority="high"><video id="forgeVid" muted loop playsinline preload="auto" aria-hidden="true"></video><video id="diveVid" muted playsinline preload="none" aria-hidden="true"></video></div>
   <div class="beam"></div><div class="heat"></div><div class="shade"></div>
   <canvas class="embers" data-n="80" data-share="forge"></canvas>
   <canvas class="sparks" id="sparks"></canvas>
@@ -623,12 +629,23 @@ footer.pfoot{text-align:center;color:var(--ink-3);font-size:.8rem;padding:2rem 1
 
   /* ---------- the forge: pick the cut that fits the screen, find the hearth on screen, throw sparks from it */
   const FORGE = {
-    wide: { img: "img/app/forge-wide.jpg?v=4", vid: "img/app/forge-w60.mp4?v=4", w: 1920, h: 1108, hx: .775, hy: .63 },
+    wide: { img: "img/app/forge-wide.jpg?v=4", vid: "img/app/forge-w60.mp4?v=4", dive: "img/app/dive-wt.mp4?v=1", w: 1920, h: 1108, hx: .775, hy: .63 },
     // phones use the SAME landscape forge and the same dramatic fly-through as desktop, framed on the hearth, so the
     // shot on screen and the shot that plays on Enter are one continuous take
-    tall: { img: "img/app/forge-wide.jpg?v=4", vid: "img/app/forge-m60.mp4?v=4", w: 1920, h: 1108, hx: .775, hy: .63, px: .77 },
+    tall: { img: "img/app/forge-wide.jpg?v=4", vid: "img/app/forge-m60.mp4?v=4", dive: "img/app/dive-pt.mp4?v=1", w: 1920, h: 1108, hx: .775, hy: .63, px: .77 },
   };
-  const fs = $("#forgeStill"), fv = $("#forgeVid"), enterEl = $("#s-enter");
+  const fs = $("#forgeStill"), fv = $("#forgeVid"), dv = $("#diveVid"), enterEl = $("#s-enter");
+  // The fly-through is downloaded whole into memory once the idle loop is playing (a partly-buffered clip is what
+  // froze on iPhone mid-move); played from memory it cannot stall.
+  const primeDive = () => {
+    if (!dv.dataset.src || dv.getAttribute("src") || dv.dataset.loading) return;
+    dv.dataset.loading = "1"; const want = dv.dataset.src;
+    fetch(want).then(r => r.ok ? r.blob() : Promise.reject()).then(b => {
+      if (dv.dataset.src !== want) return;
+      dv.src = URL.createObjectURL(b); dv.muted = true; dv.preload = "auto"; dv.load();
+      dv.addEventListener("canplay", () => { dv.play().then(() => setTimeout(() => { dv.pause(); dv.currentTime = 0; }, 120)).catch(() => {}); }, { once: true });
+    }).catch(() => {}).finally(() => { delete dv.dataset.loading; });
+  };
   // what the camera is aimed at (fraction of the clip's width) every 0.1s of the fly-through: the anvil while it is
   // in shot (read off the frames), handing over to the fire (measured centroid) as the anvil drops out at ~2.5-3.3s.
   // On a phone only a slice of the landscape shot is visible, so the slice is panned to keep that subject centred.
@@ -646,6 +663,8 @@ footer.pfoot{text-align:center;color:var(--ink-3);font-size:.8rem;padding:2rem 1
       cut = want; fs.src = f.img; fv.classList.remove("live");
       fv.src = f.vid; fv.muted = true;
       fv.play().catch(() => {});
+      if ((dv.getAttribute("src") || "").startsWith("blob:")) URL.revokeObjectURL(dv.src);
+      dv.removeAttribute("src"); dv.dataset.src = f.dive;
     }
     // each cut has its own fly-through that starts on this exact frame, so the shot simply starts moving
     const k = Math.max(W / f.w, H / f.h);
@@ -655,7 +674,7 @@ footer.pfoot{text-align:center;color:var(--ink-3);font-size:.8rem;padding:2rem 1
     hearth = { x: (W - f.w * k) * px + f.hx * f.w * k, y: (H - f.h * k) / 2 + f.hy * f.h * k };
     enterEl.style.setProperty("--hx", hearth.x + "px"); enterEl.style.setProperty("--hy", hearth.y + "px");
   };
-  fv.addEventListener("timeupdate", () => { if (fv.currentTime > .05) fv.classList.add("live"); });
+  fv.addEventListener("timeupdate", () => { if (fv.currentTime > .05) { fv.classList.add("live"); if (!dv.getAttribute("src")) setTimeout(primeDive, 800); } });
 
   // the rune temple behind the sigil, same wide/tall choice
   // owner's notes 2026-11-17: the old temple read as Egyptian. Same temple (layout, torches, dais, mist), restyled
@@ -756,15 +775,23 @@ footer.pfoot{text-align:center;color:var(--ink-3);font-size:.8rem;padding:2rem 1
     const tick = (t) => { if (!t0) t0 = t + delay; const k = Math.min(1, Math.max(0, (t - t0) / ms)); setUnroll(from + (to - from) * ease(k)); if (k < 1) unrollRaf = requestAnimationFrame(tick); else done(); };
     unrollRaf = requestAnimationFrame(tick);
   });
+  // The lettering is sized from the scroll's width, then stepped down until the whole paragraph sits inside its box
+  // (clear of the wax seal), whatever font the phone ends up drawing it in.
+  const fitScroll = () => {
+    const box = $("#scrollText"); if (!box || !box.clientHeight) return;
+    let size = 4.2; st.style.fontSize = ""; box.style.fontSize = size + "cqw";
+    while (size > 2.6 && st.getBoundingClientRect().height > box.clientHeight * .96) { size -= .08; box.style.fontSize = size.toFixed(2) + "cqw"; }
+  };
+  addEventListener("resize", fitScroll);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitScroll);
   const UNROLL_START = 1700, UNROLL_MS = 2600;   // first load: after the forge fades up and the scroll rises in
 
   const writeScroll = (startAt = UNROLL_START) => {
     const ws = $$(".w", st); ws.forEach(w => w.classList.remove("in"));
     clearTimeout(writeTimer);
     if (reduce) { ws.forEach(w => w.classList.add("in")); return; }
-    let i = 0;
-    const next = () => { if (i < ws.length) { ws[i++].classList.add("in"); writeTimer = setTimeout(next, 70); } };
-    writeTimer = setTimeout(next, startAt + UNROLL_MS - 200);
+    // owner 2026-11-28: no typing. The whole text fades in quickly once most of the paper is open
+    writeTimer = setTimeout(() => ws.forEach(w => w.classList.add("in")), startAt + UNROLL_MS * .62);
   };
 
   /* ---------- router: #enter (the forge, with the scroll unrolling on it), #runes, and one hash per rune page */
@@ -788,8 +815,8 @@ footer.pfoot{text-align:center;color:var(--ink-3);font-size:.8rem;padding:2rem 1
       // the scroll rises in, unrolls, then writes itself; coming back from the runes it starts sooner
       const at = firstShow ? UNROLL_START : 900;
       enterEl.style.setProperty("--sd", firstShow ? "1.1s" : ".3s");
-      enterEl.classList.remove("leaving");
-      setUnroll(0); sWrap.classList.remove("decoin"); const tok = ++unrollTok;
+      enterEl.classList.remove("leaving", "diving");
+      setUnroll(0); fitScroll(); sWrap.classList.remove("decoin"); const tok = ++unrollTok;
       animateUnroll(0, 1, UNROLL_MS, at).then(() => { if (tok === unrollTok) sWrap.classList.add("decoin"); }); writeScroll(at);
       sparks.start(); fv.play().catch(() => {});
     } else { sparks.stop(); fv.pause(); clearTimeout(writeTimer); }
@@ -811,9 +838,33 @@ footer.pfoot{text-align:center;color:var(--ink-3);font-size:.8rem;padding:2rem 1
     clearTimeout(writeTimer); $$(".w", st).forEach(w => w.classList.remove("in"));
     enterEl.classList.add("leaving");
     unrollTok++; sWrap.classList.remove("decoin");
-    animateUnroll(1, 0, 900, 200);                            // the quill and seal lift off first
-    await Promise.all([new Promise(r => setTimeout(r, 700)), Promise.race([runesArt(), new Promise(r => setTimeout(r, 1800))])]);
+    const rolled = animateUnroll(1, 0, 900, 200);             // the quill and seal lift off first
+    const art = Promise.race([runesArt(), new Promise(r => setTimeout(r, 1800))]);
+    const canDive = !reduce && dv.getAttribute("src") && dv.readyState >= 2;
+    if (!canDive) {                                           // clip not ready (or reduced motion): straight to the runes
+      await Promise.all([new Promise(r => setTimeout(r, 700)), art]);
+      go("runes"); entering = false; return;
+    }
+    await Promise.race([rolled, new Promise(r => setTimeout(r, 1300))]);
+    enterEl.classList.add("diving");
+    try { if (dv.currentTime > .001) dv.currentTime = 0; } catch {}
+    dv.classList.add("go"); dv.playbackRate = 1;
+    requestAnimationFrame(() => { dv.play().catch(() => {}); });
+    setTimeout(() => fv.pause(), 400);                        // the idle loop is covered: stop decoding it
+    await new Promise(done => {
+      const t0 = performance.now(); let lastT = -1, lastMove = t0;
+      const watch = () => {
+        const t = dv.currentTime, D = dv.duration || 4.6, now = performance.now();
+        if (t !== lastT) { lastT = t; lastMove = now; }
+        // leave for the runes while the camera is deep in the fire; also if the clip ever stops advancing
+        if (t > D - 1.05 || dv.ended || now - lastMove > 600 || now - t0 > 7000) return done();
+        requestAnimationFrame(watch);
+      };
+      requestAnimationFrame(watch);
+    });
+    await art;
     go("runes");
+    setTimeout(() => { enterEl.classList.remove("diving"); dv.classList.remove("go"); dv.pause(); try { dv.currentTime = 0; } catch {} }, 1300);
     entering = false;
   });
   $("#restart").addEventListener("click", () => go("enter"));
