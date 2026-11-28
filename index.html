@@ -75,7 +75,7 @@ canvas.sparks{mix-blend-mode:screen}
 .enter-in{position:absolute;inset:0;z-index:2;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
   padding:max(4vh,env(safe-area-inset-top)) 1.25rem max(6vh,env(safe-area-inset-bottom))}
 .enter-in .top{display:flex;flex-direction:column;align-items:center;gap:.6rem}
-/* brightness + both shadows are baked into logo-forge.webp (live filters made fading it on tap cost ~70ms); the image carries an 80px shadow margin */
+/* brightness + both shadows are baked into logo-dfg.webp (live filters made fading it on tap cost ~70ms); the image carries an 80px shadow margin */
 .enter-in .logo{--lw:min(440px,30vw);width:calc(var(--lw) * 1.2286);max-width:none;margin:calc(var(--lw) * -.1143);height:auto;opacity:0;transform:translateY(-10px) scale(.96);animation:rise 1.6s .9s cubic-bezier(.2,.8,.2,1) forwards}
 .enter-in .is{font:400 clamp(1rem,1.6vw,1.35rem)/1.3 var(--quill);color:#f1d9b0;letter-spacing:.08em;text-shadow:0 2px 12px #000,0 0 18px rgba(0,0,0,.9);opacity:0;animation:rise 1.2s 1.8s forwards}
 @media (max-aspect-ratio:9/10){.enter-in .logo{--lw:min(320px,52vw)}}
@@ -367,7 +367,7 @@ footer.pfoot{text-align:center;color:var(--ink-3);font-size:.8rem;padding:2rem 1
   <canvas class="sparks" id="sparks"></canvas>
   <div class="enter-in">
     <div class="top">
-      <img class="logo" src="img/app/logo-forge.webp" alt="Darksteel Forge Gaming" width="860" height="706">
+      <img class="logo" src="img/app/logo-dfg.webp" alt="Darksteel Forge Gaming" width="860" height="706">
     </div>
     <div class="scrollbox" aria-label="About Darksteel Forge Gaming">
     <div class="scroll-wrap">
