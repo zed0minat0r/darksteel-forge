@@ -65,10 +65,10 @@ canvas.sparks{mix-blend-mode:screen}
 #s-enter .bg video.live{opacity:1}
 /* owner 2026-11-28: the journey through the fire is back. On Enter the scroll rolls up, the logo and button fade, and the
    camera flies into the hearth; the runes fade in out of the fire. */
-#s-enter .bg #diveVid{opacity:0;transition:opacity .22s linear}
+#s-enter .bg #diveVid{opacity:0;transition:opacity .5s ease-out}
 #s-enter .bg #diveVid.go{opacity:1}
-#s-enter.diving .enter-in{opacity:0;transition:opacity .45s ease;pointer-events:none}
-#s-enter.diving .heat,#s-enter.diving .beam,#s-enter.diving canvas.sparks,#s-enter.diving canvas.embers{transition:opacity .6s ease-out;opacity:0}
+#s-enter.diving .enter-in{opacity:0;transition:opacity .5s ease;pointer-events:none}
+#s-enter.diving .heat,#s-enter.diving .beam,#s-enter.diving canvas.sparks,#s-enter.diving canvas.embers{transition:opacity 1.6s ease-in;opacity:0}
 #s-enter .heat{position:absolute;left:var(--hx,72%);top:var(--hy,62%);width:70vmax;height:70vmax;transform:translate(-50%,-50%);pointer-events:none;mix-blend-mode:screen;
   background:radial-gradient(closest-side,rgba(255,120,30,.32),rgba(255,80,10,.08) 55%,transparent);animation:flick 1.7s ease-in-out infinite alternate}
 @keyframes flick{0%{opacity:.5}30%{opacity:.85}55%{opacity:.62}80%{opacity:.95}100%{opacity:.7}}
@@ -629,10 +629,10 @@ footer.pfoot{text-align:center;color:var(--ink-3);font-size:.8rem;padding:2rem 1
 
   /* ---------- the forge: pick the cut that fits the screen, find the hearth on screen, throw sparks from it */
   const FORGE = {
-    wide: { img: "img/app/forge-wide.jpg?v=4", vid: "img/app/forge-w60.mp4?v=4", dive: "img/app/dive2-w.mp4?v=2", w: 1920, h: 1108, hx: .775, hy: .63 },
+    wide: { img: "img/app/forge-wide.jpg?v=4", vid: "img/app/forge-w60.mp4?v=4", dive: "img/app/dive-wt.mp4?v=1", w: 1920, h: 1108, hx: .775, hy: .63 },
     // phones use the SAME landscape forge and the same dramatic fly-through as desktop, framed on the hearth, so the
     // shot on screen and the shot that plays on Enter are one continuous take
-    tall: { img: "img/app/forge-wide.jpg?v=4", vid: "img/app/forge-m60.mp4?v=4", dive: "img/app/dive2-m.mp4?v=2", w: 1920, h: 1108, hx: .775, hy: .63, px: .77 },
+    tall: { img: "img/app/forge-wide.jpg?v=4", vid: "img/app/forge-m60.mp4?v=4", dive: "img/app/dive-pt.mp4?v=1", w: 1920, h: 1108, hx: .775, hy: .63, px: .77 },
   };
   const fs = $("#forgeStill"), fv = $("#forgeVid"), dv = $("#diveVid"), enterEl = $("#s-enter");
   // The fly-through is downloaded whole into memory once the idle loop is playing (a partly-buffered clip is what
@@ -839,19 +839,21 @@ footer.pfoot{text-align:center;color:var(--ink-3);font-size:.8rem;padding:2rem 1
   //  - the clip's own first second barely moves, so it plays faster until the camera is properly travelling
   const bgEl = $("#s-enter .bg"); let push = null, warm = 0, warmTimer = 0;
   const diveOK = () => !reduce && dv.getAttribute("src") && dv.readyState >= 2;
-  // The fly-through (dive2-*.mp4) is rendered FROM the idle loop, so its first frame is the picture already on screen:
-  // one continuous shot, no blend between two different forges, no speed changes, no CSS push on top.
-  // The slow idle drift is frozen where it is for the move so the two layers stay locked together.
-  const startPush = () => { if (push) return; push = 1; bgEl.style.animationPlayState = "paused"; };
-  const endPush = () => { push = null; bgEl.style.animationPlayState = ""; };
+  const startPush = () => {
+    if (push || reduce) return;
+    const from = getComputedStyle(bgEl).transform, base = from === "none" ? "" : from + " ";
+    bgEl.style.animation = "none";
+    push = bgEl.animate([{ transform: base + "scale(1)" }, { transform: base + "scale(1.09)" }], { duration: 1500, easing: "cubic-bezier(.3,.6,.4,1)", fill: "forwards" });
+  };
+  const endPush = () => { if (push) { push.cancel(); push = null; } bgEl.style.animation = ""; };
   const warmDive = () => {
     if (entering || warm || !diveOK()) return;
     warm = performance.now();
     try { if (dv.currentTime > .001) dv.currentTime = 0; } catch {}
-    dv.playbackRate = 1; dv.play().catch(() => {});
-    startPush(); dv.classList.add("go");               // same picture, already moving: shows at once
+    dv.playbackRate = 1.9; dv.play().catch(() => {});
+    startPush();
     // touched but never released on the button: put everything back
-    warmTimer = setTimeout(() => { if (!entering) { dv.classList.remove("go"); setTimeout(() => { if (!entering) { dv.pause(); try { dv.currentTime = 0; } catch {} warm = 0; endPush(); } }, 260); } }, 900);
+    warmTimer = setTimeout(() => { if (!entering) { dv.pause(); try { dv.currentTime = 0; } catch {} warm = 0; endPush(); } }, 900);
   };
   $("#enterBtn").addEventListener("pointerdown", warmDive);
   $("#enterBtn").addEventListener("click", async () => {
@@ -868,19 +870,18 @@ footer.pfoot{text-align:center;color:var(--ink-3);font-size:.8rem;padding:2rem 1
     }
     // No pause and no cut (Matt 2026-11-28): the camera starts drifting forward underneath while the scroll is still
     // rolling up. The clip blends in over 0.9s, and the logo, scroll and button melt away over the moving shot.
-    if (!warm) { try { if (dv.currentTime > .001) dv.currentTime = 0; } catch {} dv.playbackRate = 1; dv.play().catch(() => {}); startPush(); }
+    if (!warm) { try { if (dv.currentTime > .001) dv.currentTime = 0; } catch {} dv.playbackRate = 1.9; dv.play().catch(() => {}); startPush(); }
     dv.classList.add("go");                                  // already playing: it blends in over the push, no wait
     setTimeout(() => enterEl.classList.add("diving"), 330);   // after the paper has rolled up, so it never goes see-through
-    setTimeout(() => fv.pause(), 450);                        // the idle loop is covered: one video decoding, not two
+    setTimeout(() => fv.pause(), 1100);                       // the idle loop is covered: stop decoding it
     await new Promise(done => {
-      const t0 = performance.now(); let lastT = -1, lastMove = t0; let prewarmed = false;
+      const t0 = performance.now(); let lastT = -1, lastMove = t0;
       const watch = () => {
         const t = dv.currentTime, D = dv.duration || 4.6, now = performance.now();
         if (t !== lastT) { lastT = t; lastMove = now; }
+        if (t > 1.25 && dv.playbackRate !== 1) dv.playbackRate = 1;   // past the slow start: real speed
         // leave for the runes while the camera is deep in the fire; also if the clip ever stops advancing
-        // wake the rune hall's canvases early, while the camera is still travelling, so the handover itself is light
-        if (t > 1.3 && !prewarmed) { prewarmed = true; try { fires[1].start(); glyphs.start(); $$("#s-runes img").forEach(im => { if (im.decode) im.decode().catch(() => {}); }); } catch {} }
-        if (t > D - .3 || dv.ended || now - lastMove > 600 || now - t0 > 7000) return done();
+        if (t > D - 1.05 || dv.ended || now - lastMove > 600 || now - t0 > 7000) return done();
         requestAnimationFrame(watch);
       };
       requestAnimationFrame(watch);
