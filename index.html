@@ -222,10 +222,16 @@ canvas.glyphs{position:absolute;inset:0;width:100%;height:100%;pointer-events:no
 /* ============================================================ RUNE PAGES */
 .page{position:fixed;inset:0;z-index:20;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
   background:radial-gradient(90% 50% at 50% 0%,color-mix(in srgb,var(--c) 14%,#0a0b0e) 0%,#08090b 55%,#060607 100%);
-  opacity:0;visibility:hidden;transform:scale(1.03);transition:opacity .6s,transform .6s cubic-bezier(.2,.8,.2,1),visibility 0s linear .6s}
-.page.on{opacity:1;visibility:visible;transform:none;transition:opacity .6s,transform .6s cubic-bezier(.2,.8,.2,1),visibility 0s}
+  opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s;contain:layout paint}
+.page.on{opacity:1;visibility:visible;z-index:21;transition:opacity .45s ease,visibility 0s}
+/* smoothness pass 2026-12-13 (phone audit: 0.1-0.3s frozen frames on open/close/hop):
+   - the page only fades; scaling a whole scrolling layer made WebKit re-raster it every frame
+   - page to page: the old page stays solid underneath (.under) while the new one fades in, so one layer animates, not two
+   - body.paged freezes the rune hall's animations behind a fully open page */
+.page.under{opacity:1;visibility:visible;z-index:19;transition:none}
+body.paged .scene,body.paged .scene *{animation-play-state:paused!important}   /* frozen, not hidden: un-hiding it cost a 0.1s repaint on close */
 .ptop{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.7rem max(1rem,env(safe-area-inset-left));
-  background:linear-gradient(180deg,rgba(6,6,8,.92),rgba(6,6,8,.6));backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  background:linear-gradient(180deg,rgba(6,6,8,.97),rgba(6,6,8,.9));border-bottom:1px solid var(--line)}
 .back{display:inline-flex;align-items:center;gap:.55rem;min-height:44px;padding:0 .4rem;font:600 .8rem/1 var(--display);letter-spacing:.16em;text-transform:uppercase;color:#e6dccb}
 .back b{font:400 1.25rem/1 var(--rune);color:var(--c);text-shadow:0 0 10px var(--c)}
 .pnav{display:flex;gap:.25rem}
@@ -250,7 +256,7 @@ canvas.glyphs{position:absolute;inset:0;width:100%;height:100%;pointer-events:no
 .note{font-size:.85rem;color:var(--ink-3)}
 
 /* page content rises in once the page has faded up, a beat apart */
-.page .phead,.page .pin > *:not(.phead){opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .8s cubic-bezier(.2,.8,.2,1)}
+.page .phead,.page .pin > *:not(.phead){opacity:0;transform:translateY(12px);transition:opacity .5s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
 .page.on .phead,.page.on .pin > *{opacity:1;transform:none}
 .page.on .phead{transition-delay:.15s}.page.on .pin > :nth-child(2){transition-delay:.3s}.page.on .pin > :nth-child(3){transition-delay:.42s}.page.on .pin > :nth-child(4){transition-delay:.54s}.page.on .pin > :nth-child(n+5){transition-delay:.66s}
 
@@ -349,9 +355,9 @@ footer.pfoot{text-align:center;color:var(--ink-3);font-size:.8rem;padding:2rem 1
 .singles{position:relative;display:block;overflow:hidden;isolation:isolate;text-align:center;text-decoration:none;color:#fff;border-radius:18px;
   padding:clamp(2.2rem,7vw,3.6rem) clamp(1.2rem,4vw,2.6rem);margin:0 0 2.8rem;border:1px solid rgba(255,150,60,.6);
   box-shadow:0 0 0 1px rgba(255,120,30,.18),0 24px 60px rgba(0,0,0,.65),0 0 70px rgba(255,100,20,.28)}
-.singles .sbg{position:absolute;inset:0;z-index:-3;background:url(img/app/forge-wide.jpg?v=4) 82% 62%/cover no-repeat;filter:brightness(.6) saturate(1.25);transform:scale(1.06);transition:transform 4s cubic-bezier(.2,.8,.2,1)}
-.singles::before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(85% 80% at 50% 105%,rgba(255,110,20,.42),transparent 62%),linear-gradient(180deg,rgba(6,5,4,.78),rgba(6,5,4,.38) 45%,rgba(6,5,4,.82))}
-.singles .sglow{position:absolute;inset:0;z-index:-1;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(40% 50% at 50% 100%,rgba(255,140,40,.55),transparent 70%);animation:flick 2.2s ease-in-out infinite alternate}
+.singles .sbg{position:absolute;inset:0;z-index:-3;background:url(img/app/forge-wide.jpg?v=4) 82% 62%/cover no-repeat;transform:scale(1.06);transition:transform 4s cubic-bezier(.2,.8,.2,1)}
+.singles::before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(85% 80% at 50% 105%,rgba(255,110,20,.42),transparent 62%),linear-gradient(180deg,rgba(6,5,4,.86),rgba(6,5,4,.6) 45%,rgba(6,5,4,.9))}
+.singles .sglow{position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(40% 50% at 50% 100%,rgba(255,140,40,.34),transparent 70%);animation:flick 2.2s ease-in-out infinite alternate}
 .singles::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 38%,rgba(255,225,170,.16) 50%,transparent 62%);background-size:260% 100%;animation:shine 5.5s ease-in-out infinite}
 @keyframes shine{0%,35%{background-position:130% 0}100%{background-position:-30% 0}}
 .singles .kick{display:inline-block;font:600 .72rem/1 var(--ui);letter-spacing:.26em;text-transform:uppercase;color:#ffd08f;border:1px solid rgba(255,190,110,.55);border-radius:99px;padding:.55rem .95rem;background:rgba(0,0,0,.4)}
@@ -824,18 +830,25 @@ footer.pfoot{text-align:center;color:var(--ink-3);font-size:.8rem;padding:2rem 1
   const scenes = { enter: $("#s-enter"), runes: $("#s-runes") };
   const pages = ["calendar", "games", "gather", "sell", "contact"];
   let current = "", firstShow = true;
+  let pagedTimer = 0, glyphTimer = 0;
   const show = (name) => {
     if (name === "about") name = "enter";                     // old links to the separate scroll scene
     if (!scenes[name] && !pages.includes(name)) name = "enter";
     if (name === current) return;
-    const isPage = pages.includes(name);
+    const isPage = pages.includes(name), wasPageNow = pages.includes(current);
     const sceneName = isPage ? "runes" : name;
     Object.entries(scenes).forEach(([k, el], i) => {
       const on = k === sceneName;
       el.classList.toggle("on", on);
       if (on) fires[i].start(); else { const f = fires[i]; setTimeout(() => { if (!el.classList.contains("on")) f.stop(); }, 1000); }
     });
+    const wasPage = pages.includes(current), hop = isPage && wasPage, prev = hop ? $("#p-" + current) : null;
+    clearTimeout(pagedTimer);
+    if (!hop) document.body.classList.remove("paged");          // the hall must be painted again before a page fades away
+    $$(".page").forEach(p => p.classList.remove("under"));
+    if (prev) { prev.classList.add("under"); setTimeout(() => prev.classList.remove("under"), 520); }
     $$(".page").forEach(p => p.classList.toggle("on", p.id === "p-" + name));
+    if (isPage) pagedTimer = setTimeout(() => { if (current === name) { document.body.classList.add("paged"); glyphs.stop(); } }, 560);
     if (isPage) { const p = $("#p-" + name); p.scrollTop = 0; if (name === "calendar") loadCalendar(); if (name === "games") shelf.start(); }
     if (sceneName === "enter") {
       // the scroll rises in, unrolls, then writes itself; coming back from the runes it starts sooner
@@ -846,7 +859,10 @@ footer.pfoot{text-align:center;color:var(--ink-3);font-size:.8rem;padding:2rem 1
       animateUnroll(0, 1, UNROLL_MS, at).then(() => { if (tok === unrollTok) sWrap.classList.add("decoin"); }); writeScroll(at);
       sparks.start(); fv.play().catch(() => {});
     } else { sparks.stop(); fv.pause(); clearTimeout(writeTimer); }
-    if (sceneName === "runes") glyphs.start(); else glyphs.stop();
+    if (sceneName === "runes") warmPages();
+    clearTimeout(glyphTimer);
+    if (sceneName === "runes" && !isPage) { if (wasPageNow) glyphTimer = setTimeout(() => { if (current === "runes") glyphs.start(); }, 520); else glyphs.start(); }   // after the page has faded, not during
+    else if (sceneName !== "runes") glyphs.stop();
     firstShow = false;
     current = name;
   };
@@ -857,6 +873,12 @@ footer.pfoot{text-align:center;color:var(--ink-3);font-size:.8rem;padding:2rem 1
   const ready = (src) => { const i = new Image(); i.src = src; return (i.decode ? i.decode() : Promise.resolve()).catch(() => {}); };
   const runesArt = () => Promise.all([ready("img/app/sigil-a.webp"), ready(ts.currentSrc || ts.src)]);
   addEventListener("load", () => setTimeout(runesArt, 600));
+  let pagesWarm = false;
+  function warmPages() { if (pagesWarm) return; pagesWarm = true;
+    const list = $$(".page img"); let i = 0;
+    const next = () => { const im = list[i++]; if (!im) return; im.loading = "eager"; im.decoding = "async";
+      (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => setTimeout(next, 60)); };
+    setTimeout(next, 1800); }
   // Enter: the scroll rolls back up while the runes fade in over it - straight to the runes, nothing in between
   let entering = false;
   // Seamless Enter (Matt 2026-11-28, "still a pause"): everything starts on the TOUCH, not on the release.
