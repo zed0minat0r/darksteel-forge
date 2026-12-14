@@ -920,9 +920,10 @@ footer.pfoot{text-align:center;color:var(--ink-3);font-size:.8rem;padding:2rem 1
     return { start() { mark(); if (!started && !reduce) { started = true; restart(); } } };
   })();
 
-  /* ---------- forms: Web3Forms -> darksteelforge@gmail.com (same key as the classic site).
-     botcheck reads .checked - an unchecked box's .value is still "on". */
-  const KEY = "2802c142-dcf4-432a-85a9-1efc4c0c1fde";
+  /* ---------- forms: FormSubmit -> contact@darksteelforgegames.com (Matt 2026-12-13: "use that for the contact").
+     No account or key: the first message makes FormSubmit email that inbox an "Activate Form" link, and nothing is
+     delivered until it is tapped once. botcheck reads .checked - an unchecked box's .value is still "on". */
+  const FORM_TO = "contact@darksteelforgegames.com";
   const hook = (id, subject, build, ok) => {
     const form = document.getElementById(id); if (!form) return;
     const say = form.querySelector(".fsaid"), btn = form.querySelector("button[type=submit]");
@@ -932,13 +933,15 @@ footer.pfoot{text-align:center;color:var(--ink-3);font-size:.8rem;padding:2rem 1
       btn.disabled = true; say.textContent = "Sending...";
       try {
         const f = new FormData(form);
-        const r = await fetch("https://api.web3forms.com/submit", {
-          method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({ access_key: KEY, subject, from_name: "Darksteel Forge website",
-            name: f.get("name"), email: f.get("email"), ...build(f), botcheck: form.botcheck.checked }),
+        if (form.botcheck.checked) { form.reset(); say.textContent = ok; return; }
+        const ac = new AbortController(); setTimeout(() => ac.abort(), 60000);
+        const r = await fetch("https://formsubmit.co/ajax/" + FORM_TO, {
+          method: "POST", signal: ac.signal, headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ _subject: subject, _template: "table", _captcha: "false", _replyto: f.get("email"),
+            name: f.get("name"), email: f.get("email"), ...build(f) }),
         });
         const out = await r.json().catch(() => ({}));
-        if (r.ok && out.success) { form.reset(); say.textContent = ok; }
+        if (r.ok && String(out.success) === "true") { form.reset(); say.textContent = ok; }
         else say.textContent = "That did not send. Try again, or email contact@darksteelforgegames.com.";
       } catch { say.textContent = "That did not send. Try again, or email contact@darksteelforgegames.com."; }
       finally { btn.disabled = false; }
