@@ -968,10 +968,9 @@ footer.pfoot{text-align:center;color:var(--ink-3);font-size:.8rem;padding:2rem 1
     return { start() { mark(); if (!started && !reduce) { started = true; restart(); } } };
   })();
 
-  /* ---------- forms: FormSubmit -> contact@darksteelforgegames.com (Matt 2026-12-13: "use that for the contact").
-     No account or key: the first message makes FormSubmit email that inbox an "Activate Form" link, and nothing is
-     delivered until it is tapped once. botcheck reads .checked - an unchecked box's .value is still "on". */
-  const FORM_TO = "contact@darksteelforgegames.com";
+  /* ---------- forms: Web3Forms, key from the owners' own account (2026-12-22). The key is public by design.
+     Where messages land is set in that account, not here. botcheck reads .checked - an unchecked box's .value is still "on". */
+  const FORM_KEY = "38e1061e-2a66-45e4-9c98-1a86241a5457";
   const hook = (id, subject, build, ok) => {
     const form = document.getElementById(id); if (!form) return;
     const say = form.querySelector(".fsaid"), btn = form.querySelector("button[type=submit]");
@@ -983,9 +982,9 @@ footer.pfoot{text-align:center;color:var(--ink-3);font-size:.8rem;padding:2rem 1
         const f = new FormData(form);
         if (form.botcheck.checked) { form.reset(); say.textContent = ok; return; }
         const ac = new AbortController(); setTimeout(() => ac.abort(), 60000);
-        const r = await fetch("https://formsubmit.co/ajax/" + FORM_TO, {
+        const r = await fetch("https://api.web3forms.com/submit", {
           method: "POST", signal: ac.signal, headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({ _subject: subject, _template: "table", _captcha: "false", _replyto: f.get("email"),
+          body: JSON.stringify({ access_key: FORM_KEY, subject, from_name: "Darksteel Forge website", replyto: f.get("email"), botcheck: false,
             name: f.get("name"), email: f.get("email"), ...build(f) }),
         });
         const out = await r.json().catch(() => ({}));
